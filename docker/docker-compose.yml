@@ -1,0 +1,61 @@
+version: '3.8'
+
+services:
+  web:
+    image: nginx:alpine
+    container_name: mineria_web
+    ports:
+      - "80:80"
+    volumes:
+      - ./web_content:/usr/share/nginx/html
+    restart: unless-stopped
+
+  db:
+    image: postgres:15
+    container_name: mineria_db
+    environment:
+      POSTGRES_DB: mineria_db
+      POSTGRES_USER: minero
+      POSTGRES_PASSWORD: minero123
+    volumes:
+      - /mnt/datos/postgres:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  ntp:
+    image: cturra/ntp
+    container_name: mineria_ntp
+    environment:
+      NTP_SERVERS: "0.pool.ntp.org,1.pool.ntp.org"
+    ports:
+      - "123:123/udp"
+    cap_add:
+      - SYS_TIME
+    restart: unless-stopped
+
+  fileserver:
+    image: dperson/samba
+    container_name: mineria_samba
+    command: '-s "datos_mineria;/mnt/datos;yes;no;no" -u "minero;minero123"'
+    volumes:
+      - /mnt/datos:/mnt/datos
+    ports:
+      - "139:139"
+      - "445:445"
+    restart: unless-stopped
+
+  sshd:
+    image: linuxserver/openssh-server
+    container_name: mineria_ssh
+    environment:
+      - USER_NAME=admin
+      - PASSWORD_ACCESS=true
+      - USER_PASSWORD=admin123
+    ports:
+      - "2222:2222"
+    volumes:
+      - /mnt/backups:/backups
+    restart: unless-stopped
+
+networks:
+  default:
+    name: mineria_net
